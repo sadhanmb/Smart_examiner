@@ -1,0 +1,310 @@
+{% extends "base.html" %}
+
+{% block title %}Create Test - SmartExaminer{% endblock %}
+
+{% block content %}
+<div class="container" style="max-width: 800px; margin: 2rem auto;">
+  <div class="glass-panel" style="padding: 2.5rem;">
+    <h2 style="margin-bottom: 2rem; color: var(--primary);">Create New Test</h2>
+
+    <form method="POST" action="{{ url_for('create_test') }}" id="createTestForm">
+      <div class="form-group">
+        <label for="title" class="form-label">Test Title</label>
+        <input type="text" class="form-control" id="title" name="title" required
+          placeholder="e.g., Midterm Physics Exam">
+      </div>
+
+      <div class="form-group">
+        <label for="duration_minutes" class="form-label">Duration (Minutes)</label>
+        <input type="number" class="form-control" id="duration_minutes" name="duration_minutes" value="60" min="1">
+        <small class="text-muted">Set to 0 for no time limit.</small>
+      </div>
+
+      <div class="form-group">
+        <label for="start_time" class="form-label">Start Time (Optional)</label>
+        <input type="datetime-local" class="form-control" id="start_time" name="start_time">
+        <small class="text-muted">Students cannot start the test before this time.</small>
+      </div>
+
+      <div class="form-group">
+        <label for="end_time" class="form-label">End Time / Deadline (Optional)</label>
+        <input type="datetime-local" class="form-control" id="end_time" name="end_time">
+        <small class="text-muted">Students cannot start the test after this time. Analysis/Leaderboard available after
+          this.</small>
+      </div>
+
+      <div class="form-group">
+        <label for="syllabus" class="form-label">Syllabus (Optional)</label>
+        <textarea class="form-control" id="syllabus" name="syllabus" rows="3"
+          placeholder="Enter syllabus topics for this test..."></textarea>
+        <small class="text-muted">This will be shown in the Upcoming Exams page if start/end time is set.</small>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Study Materials (Optional)</label>
+        <button type="button" class="btn btn-secondary btn-block" onclick="showMaterialSelector()">
+          📚 Select Materials (<span id="selected-count">0</span> selected)
+        </button>
+        <div id="selected-materials-display" style="margin-top: 0.5rem;"></div>
+        <small class="text-muted">Materials will be linked to the exam entry if start/end time is set.</small>
+      </div>
+
+      <hr style="border: 0; border-top: 1px solid var(--border); margin: 2rem 0;">
+
+      <h3 style="margin-bottom: 1.5rem;">Questions</h3>
+      <div id="questions-container">
+        <!-- Questions will be added here -->
+      </div>
+
+      <button type="button" class="btn btn-secondary btn-block" id="add-question-btn"
+        style="margin-bottom: 2rem; border-style: dashed;">
+        + Add Question
+      </button>
+
+      <div style="display: flex; gap: 1rem;">
+        <a href="{{ url_for('instructor_dashboard') }}" class="btn btn-secondary" style="flex: 1;">Cancel</a>
+        <button type="submit" class="btn btn-primary" style="flex: 2;">Create Test</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Material Selector Modal -->
+<div id="materialSelectorModal" class="modal-overlay">
+  <div class="modal-content" style="max-width: 800px; max-height: 80vh; overflow-y: auto;">
+    <h3 style="margin-bottom: 1.5rem;">Select Study Materials</h3>
+
+    <div id="material-selector-content">
+      <div style="margin-bottom: 1rem;">
+        <input type="text" id="material-search" class="form-control" placeholder="Search materials...">
+      </div>
+
+      <div id="materials-list">
+        {% if folder_tree or orphan_materials %}
+        <!-- Folder Tree -->
+        {% for subject, folders in folder_tree.items() %}
+        <div class="subject-group" style="margin-bottom: 1rem;">
+          <h4
+            style="color: var(--primary); font-size: 1rem; margin-bottom: 0.5rem; border-bottom: 1px solid var(--border); padding-bottom: 0.25rem;">
+            {{ subject }}</h4>
+          {% for item in folders %}
+          <details class="folder-item" style="margin-bottom: 0.5rem; margin-left: 0.5rem;">
+            <summary
+              style="cursor: pointer; padding: 0.5rem; background: rgba(var(--primary-rgb), 0.05); border-radius: var(--radius-sm); font-weight: 600;">
+              📁 {{ item.folder.name }}
+            </summary>
+            <div style="padding-left: 1.5rem; margin-top: 0.5rem;">
+              <!-- Materials in folder -->
+              {% for material in item.materials %}
+              <div class="material-item glass-panel" data-title="{{ material.title|lower }}"
+                style="padding: 0.5rem; margin-bottom: 0.25rem; cursor: pointer;">
+                <label style="display: flex; align-items: center; cursor: pointer; margin: 0; width: 100%;">
+                  <input type="checkbox" class="material-checkbox" value="{{ material.id }}"
+                    style="margin-right: 0.75rem;">
+                  <div style="flex: 1;">
+                    <div style="font-weight: 500;">
+                      {% if material.file_type == 'pdf' %}📄
+                      {% elif material.file_type == 'docx' %}📝
+                      {% elif material.file_type == 'pptx' %}📊
+                      {% endif %}
+                      {{ material.title }}
+                    </div>
+                  </div>
+                </label>
+              </div>
+              {% endfor %}
+
+              <!-- Subfolders -->
+              {% for subfolder in item.subfolders %}
+              <div
+                style="margin-left: 1rem; margin-top: 0.5rem; padding: 0.5rem; background: rgba(var(--primary-rgb), 0.03); border-radius: var(--radius-sm);">
+                📁 {{ subfolder.name }} (Subfolders not fully expanded in this view)
+              </div>
+              {% endfor %}
+            </div>
+          </details>
+          {% endfor %}
+        </div>
+        {% endfor %}
+
+        <!-- Orphan Materials -->
+        {% if orphan_materials %}
+        <div class="subject-group" style="margin-bottom: 1rem;">
+          <h4
+            style="color: var(--text-muted); font-size: 1rem; margin-bottom: 0.5rem; border-bottom: 1px solid var(--border); padding-bottom: 0.25rem;">
+            Uncategorized</h4>
+          {% for material in orphan_materials %}
+          <div class="material-item glass-panel" data-title="{{ material.title|lower }}"
+            style="padding: 0.5rem; margin-bottom: 0.25rem; cursor: pointer;">
+            <label style="display: flex; align-items: center; cursor: pointer; margin: 0; width: 100%;">
+              <input type="checkbox" class="material-checkbox" value="{{ material.id }}" style="margin-right: 0.75rem;">
+              <div style="flex: 1;">
+                <div style="font-weight: 500;">
+                  {% if material.file_type == 'pdf' %}📄
+                  {% elif material.file_type == 'docx' %}📝
+                  {% elif material.file_type == 'pptx' %}📊
+                  {% endif %}
+                  {{ material.title }}
+                </div>
+              </div>
+            </label>
+          </div>
+          {% endfor %}
+        </div>
+        {% endif %}
+        {% else %}
+        <p class="text-muted">No materials available. Upload materials from the Study Materials page first.</p>
+        {% endif %}
+      </div>
+    </div>
+
+    <div
+      style="display: flex; gap: 0.5rem; margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid var(--border);">
+      <button type="button" class="btn btn-secondary" onclick="hideMaterialSelector()">Cancel</button>
+      <button type="button" class="btn btn-primary" onclick="confirmMaterialSelection()">Confirm Selection</button>
+    </div>
+  </div>
+</div>
+
+<style>
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.5);
+    z-index: 1000;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem;
+  }
+
+  .modal-content {
+    background: var(--background);
+    border-radius: var(--radius-lg);
+    padding: 2rem;
+    width: 100%;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+  }
+
+  .material-item:hover {
+    background: rgba(var(--primary-rgb), 0.1) !important;
+  }
+
+  .material-item input[type="checkbox"]:checked+div {
+    color: var(--primary);
+  }
+</style>
+
+<script>
+  let questionCount = 0;
+  const container = document.getElementById('questions-container');
+  const addBtn = document.getElementById('add-question-btn');
+  let selectedMaterials = new Set();
+
+  function addQuestion() {
+    questionCount++;
+    const qDiv = document.createElement('div');
+    qDiv.className = 'glass-panel';
+    qDiv.style.padding = '1.5rem';
+    qDiv.style.marginBottom = '1.5rem';
+    qDiv.style.background = 'rgba(255,255,255,0.05)';
+    qDiv.style.boxShadow = 'none';
+    qDiv.style.border = '1px solid var(--border)';
+
+    qDiv.innerHTML = `
+            <div style="display:flex; justify-content:space-between; margin-bottom:1rem;">
+                <h4 style="color:var(--text-muted);">Question ${questionCount}</h4>
+                ${questionCount > 1 ? `<button type="button" class="btn btn-sm btn-danger" onclick="this.parentElement.parentElement.remove()">Remove</button>` : ''}
+            </div>
+            <div class="form-group">
+                <label class="form-label">Question Text</label>
+                <textarea class="form-control" name="q_text_${questionCount}" rows="3" required placeholder="Enter the question here..."></textarea>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Model Answer (for AI Evaluation)</label>
+                <textarea class="form-control" name="q_model_${questionCount}" rows="3" placeholder="Enter the ideal answer or key points..."></textarea>
+            </div>
+        `;
+    container.appendChild(qDiv);
+  }
+
+  addBtn.addEventListener('click', addQuestion);
+  addQuestion();
+
+  // Material selector functions
+  function showMaterialSelector() {
+    document.getElementById('materialSelectorModal').style.display = 'flex';
+    // Restore previous selections
+    document.querySelectorAll('.material-checkbox').forEach(cb => {
+      cb.checked = selectedMaterials.has(cb.value);
+    });
+  }
+
+  function hideMaterialSelector() {
+    document.getElementById('materialSelectorModal').style.display = 'none';
+  }
+
+  function confirmMaterialSelection() {
+    selectedMaterials.clear();
+    const form = document.getElementById('createTestForm');
+
+    // Remove old hidden inputs
+    form.querySelectorAll('input[name="material_ids"]').forEach(input => input.remove());
+
+    // Add new selections
+    document.querySelectorAll('.material-checkbox:checked').forEach(cb => {
+      selectedMaterials.add(cb.value);
+      const input = document.createElement('input');
+      input.type = 'hidden';
+      input.name = 'material_ids';
+      input.value = cb.value;
+      form.appendChild(input);
+    });
+
+    // Update display
+    document.getElementById('selected-count').textContent = selectedMaterials.size;
+
+    const display = document.getElementById('selected-materials-display');
+    if (selectedMaterials.size > 0) {
+      const materials = Array.from(document.querySelectorAll('.material-checkbox:checked')).map(cb => {
+        return cb.parentElement.querySelector('div div').textContent.trim();
+      });
+      display.innerHTML = materials.map(m => `<span style="display: inline-block; padding: 0.25rem 0.5rem; background: var(--primary); color: white; border-radius: var(--radius-sm); margin: 0.25rem; font-size: 0.875rem;">${m}</span>`).join('');
+    } else {
+      display.innerHTML = '';
+    }
+
+    hideMaterialSelector();
+  }
+
+  // Search functionality
+  document.getElementById('material-search')?.addEventListener('input', function (e) {
+    const search = e.target.value.toLowerCase();
+    document.querySelectorAll('.material-item').forEach(item => {
+      const title = item.dataset.title;
+      // Also search in folder names if needed, but for now just file titles
+      if (title.includes(search)) {
+        item.style.display = '';
+        // Ensure parent details are open if a child matches
+        let parent = item.closest('details');
+        while (parent) {
+          parent.open = true;
+          parent = parent.parentElement.closest('details');
+        }
+      } else {
+        item.style.display = 'none';
+      }
+    });
+  });
+
+  // Close modal on outside click
+  document.getElementById('materialSelectorModal').addEventListener('click', function (e) {
+    if (e.target === this) {
+      hideMaterialSelector();
+    }
+  });
+</script>
+{% endblock %}

@@ -1,0 +1,13 @@
+flask
+flask_sqlalchemy
+flask_migrate
+psycopg2-binary
+pandas
+openpyxl
+werkzeug
+sentence-transformers
+transformers
+keybert
+torch
+sentencepiece
+python-dotenv

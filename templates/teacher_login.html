@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+
+{% block title %}Instructor Login - SmartExaminer{% endblock %}
+
+{% block content %}
+<div class="glass-panel" style="max-width: 450px; margin: 4rem auto; padding: 2.5rem;">
+  <h2 style="text-align: center; margin-bottom: 2rem; color: var(--secondary);">Instructor Login</h2>
+
+  <form method="POST" action="{{ url_for('instructor_login') }}">
+    <div class="form-group">
+      <label for="username" class="form-label">Username</label>
+      <input type="text" class="form-control" id="username" name="username" required placeholder="Enter username">
+    </div>
+
+    <div class="form-group">
+      <label for="password" class="form-label">Password</label>
+      <input type="password" class="form-control" id="password" name="password" required placeholder="Enter password">
+    </div>
+
+    <button type="submit" class="btn btn-primary btn-block"
+      style="background: linear-gradient(135deg, var(--secondary), var(--accent));">Login as Instructor</button>
+  </form>
+
+  <div style="text-align: center; margin-top: 1.5rem;">
+    <p class="text-muted"><a href="{{ url_for('student_login') }}">Back to Student Login</a></p>
+  </div>
+</div>
+{% endblock %}

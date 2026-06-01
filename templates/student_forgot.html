@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+
+{% block title %}Forgot Password - SmartExaminer{% endblock %}
+
+{% block content %}
+<div class="glass-panel" style="max-width: 450px; margin: 4rem auto; padding: 2.5rem;">
+  <h2 style="text-align: center; margin-bottom: 2rem; color: var(--primary);">Reset Password</h2>
+
+  <form method="POST" action="{{ url_for('student_forgot') }}">
+    <div class="form-group">
+      <label for="usn" class="form-label">Enter your USN</label>
+      <input type="text" class="form-control" id="usn" name="usn" required placeholder="Student ID">
+    </div>
+
+    <button type="submit" class="btn btn-primary btn-block">Next</button>
+  </form>
+
+  <div style="text-align: center; margin-top: 1.5rem;">
+    <a href="{{ url_for('student_login') }}" class="text-muted">Back to Login</a>
+  </div>
+</div>
+{% endblock %}

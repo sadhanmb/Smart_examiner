@@ -1,0 +1,198 @@
+{% extends "base.html" %}
+
+{% block title %}Analysis: {{ test.title }} - SmartExaminer{% endblock %}
+
+{% block content %}
+<div class="container" style="padding-top: 2rem;">
+  <div style="margin-bottom: 2rem;">
+    <a href="{{ url_for('view_test', test_id=test_id) }}" class="text-muted">← Back to Test</a>
+  </div>
+
+  <div class="glass-panel" style="padding: 2rem; margin-bottom: 2rem;">
+    <div style="display: flex; justify-content: space-between; align-items: center;">
+      <h1 style="margin: 0;">Analysis: {{ test.title }}</h1>
+      <a href="{{ url_for('download_analysis_csv', test_id=test_id) }}" class="btn btn-primary">Download CSV Report</a>
+    </div>
+    <div style="margin-top: 1rem; display: flex; gap: 2rem;">
+      <div>
+        <span class="text-muted">Class Average:</span>
+        <span style="font-weight: 700; font-size: 1.2rem;">{{ analysis.class_avg_marks }} / 10</span>
+      </div>
+      <div>
+        <span class="text-muted">Total Submissions:</span>
+        <span style="font-weight: 700; font-size: 1.2rem;">{{ analysis.total_submissions }}</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Chart -->
+  <div class="glass-panel" style="padding: 2rem; margin-bottom: 2rem;">
+    <h3 style="margin-bottom: 1.5rem;">Question Performance</h3>
+    <canvas id="analysisChart" style="max-height: 400px;"></canvas>
+  </div>
+
+  {% if analysis.top_weak %}
+  <div style="margin-bottom: 3rem;">
+    <h3 style="margin-bottom: 1rem; color: var(--danger);">⚠️ Top Weak Areas</h3>
+    <div class="grid">
+      {% for q in analysis.top_weak %}
+      <div class="glass-panel" style="padding: 1.5rem; border-left: 4px solid var(--danger);">
+        <div style="font-weight: 700; margin-bottom: 0.5rem;">Q{{ q.qid }}</div>
+        <p style="font-size: 0.9rem; margin-bottom: 1rem;">{{ q.text }}</p>
+
+        <div style="display: flex; gap: 1rem; font-size: 0.875rem;">
+          <div style="color: var(--danger);">Avg: {{ q.avg_marks }}</div>
+          <div style="color: var(--warning);">Missed: {{ q.missed_pct }}%</div>
+        </div>
+
+        {% if q.common_missed_phrases %}
+        <div style="margin-top: 1rem; padding-top: 0.5rem; border-top: 1px solid var(--border);">
+          <small class="text-muted">Commonly missed:</small>
+          <ul style="margin-left: 1rem; font-size: 0.85rem; color: var(--text-muted);">
+            {% for phrase in q.common_missed_phrases[:3] %}
+            <li>{{ phrase }}</li>
+            {% endfor %}
+          </ul>
+        </div>
+        {% endif %}
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  <h3 style="margin-bottom: 1rem;">Detailed Question Breakdown</h3>
+  <div style="overflow-x: auto;">
+    <table style="width: 100%; border-collapse: collapse; min-width: 800px;">
+      <thead>
+        <tr style="text-align: left; border-bottom: 2px solid var(--border);">
+          <th style="padding: 1rem;">QID</th>
+          <th style="padding: 1rem;">Question</th>
+          <th style="padding: 1rem;">Avg Marks</th>
+          <th style="padding: 1rem;">Missed %</th>
+          <th style="padding: 1rem;">Incorrect %</th>
+          <th style="padding: 1rem;">Unattempted</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for q in analysis.per_question %}
+        <tr style="border-bottom: 1px solid var(--border);">
+          <td style="padding: 1rem; font-weight: 600;">{{ q.qid }}</td>
+          <td style="padding: 1rem;">{{ q.text[:100] }}...</td>
+          <td style="padding: 1rem;">
+            <div style="display: flex; align-items: center; gap: 0.5rem;">
+              <div style="width: 60px; height: 6px; background: var(--border); border-radius: 3px; overflow: hidden;">
+                <div style="width: {{ (q.avg_marks / 10) * 100 }}%; height: 100%; background: var(--primary);"></div>
+              </div>
+              <span>{{ q.avg_marks }}</span>
+            </div>
+          </td>
+          <td style="padding: 1rem;">{{ q.missed_pct }}%</td>
+          <td style="padding: 1rem;">{{ q.incorrect_pct }}%</td>
+          <td style="padding: 1rem;">{{ q.unanswered_count }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Leaderboard Section -->
+  {% if leaderboard %}
+  <div style="margin-top: 3rem;">
+    <h3 style="margin-bottom: 1.5rem;">🏆 Top Performers</h3>
+    <div class="grid" style="grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));">
+      {% for rank_group in leaderboard[:3] %}
+      <div class="glass-panel" style="padding: 1.5rem;">
+        <div style="display: flex; align-items: center; gap: 1rem; margin-bottom: 1rem;">
+          <div style="font-size: 2rem;">
+            {% if loop.index == 1 %}🥇
+            {% elif loop.index == 2 %}🥈
+            {% elif loop.index == 3 %}🥉
+            {% endif %}
+          </div>
+          <div>
+            <div style="font-weight: 700; font-size: 1.1rem;">Rank {{ loop.index }}</div>
+            <div style="font-size: 1.5rem; font-weight: 800; color: var(--primary);">{{ rank_group.percent }}%</div>
+          </div>
+        </div>
+        <div style="border-top: 1px solid var(--border); padding-top: 1rem;">
+          {% for student in rank_group.students %}
+          <div style="padding: 0.5rem 0; {% if not loop.last %}border-bottom: 1px dashed var(--border);{% endif %}">
+            <div style="font-weight: 600;">{{ student.name }}</div>
+            <div style="font-size: 0.875rem; color: var(--text-muted);">{{ student.usn }}</div>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+  document.addEventListener('DOMContentLoaded', function () {
+    // Prepare data from Jinja
+    const questions = [
+      {% for q in analysis.per_question | sort(attribute = 'avg_percentage') %}
+        { qid: "Q{{ q.qid }}", avg: {{ q.avg_percentage }} },
+    {% endfor %}
+    ];
+
+  const labels = questions.map(q => q.qid);
+  const data = questions.map(q => q.avg);
+
+  const ctx = document.getElementById('analysisChart').getContext('2d');
+  new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: labels,
+      datasets: [{
+        label: 'Average Percentage (%)',
+        data: data,
+        backgroundColor: 'rgba(79, 70, 229, 0.6)',
+        borderColor: 'rgba(79, 70, 229, 1)',
+        borderWidth: 1
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      scales: {
+        y: {
+          beginAtZero: true,
+          max: 100,
+          ticks: {
+            callback: function (value) {
+              return value + '%';
+            }
+          },
+          title: {
+            display: true,
+            text: 'Average Percentage (%)'
+          }
+        },
+        x: {
+          grid: {
+            display: false
+          }
+        }
+      },
+      plugins: {
+        legend: {
+          display: true
+        },
+        tooltip: {
+          callbacks: {
+            label: function (context) {
+              return context.dataset.label + ': ' + context.parsed.y.toFixed(2) + '%';
+            }
+          }
+        }
+      }
+    }
+  });
+  });
+</script>
+{% endblock %}

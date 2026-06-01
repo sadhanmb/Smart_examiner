@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+
+{% block title %}Leaderboard - {{ test.title }} - SmartExaminer{% endblock %}
+
+{% block content %}
+<div class="container" style="padding-top: 2rem;">
+    <div style="margin-bottom: 2rem;">
+        <a href="{{ url_for('student_tests') }}" class="text-muted">← Back to Tests</a>
+    </div>
+
+    <div class="glass-panel" style="padding: 2rem; margin-bottom: 2rem;">
+        <h1 style="margin-bottom: 0.5rem;">🏆 Leaderboard</h1>
+        <h3 class="text-muted">{{ test.title }}</h3>
+    </div>
+
+    {% if leaderboard %}
+    <!-- Your Performance -->
+    <div class="glass-panel"
+        style="padding: 1.5rem; margin-bottom: 2rem; background: linear-gradient(135deg, rgba(79, 70, 229, 0.1), rgba(139, 92, 246, 0.1));">
+        <h3 style="margin-bottom: 1rem;">Your Performance</h3>
+        <div style="display: flex; gap: 2rem; align-items: center;">
+            <div>
+                <div style="font-size: 2.5rem; font-weight: 700; color: var(--primary);">{{ submission.percent }}%</div>
+                <div class="text-muted">Your Score</div>
+            </div>
+            {% set your_rank = namespace(value=None) %}
+            {% for rank_group in leaderboard %}
+            {% for student in rank_group.students %}
+            {% if student.usn == current_student.usn %}
+            {% set your_rank.value = rank_group.rank %}
+            {% endif %}
+            {% endfor %}
+            {% endfor %}
+            {% if your_rank.value %}
+            <div>
+                <div style="font-size: 2.5rem;">{{ leaderboard[your_rank.value - 1].medal }}</div>
+                <div class="text-muted">Rank {{ your_rank.value }}</div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Top 3 Ranks -->
+    <h2 style="margin-bottom: 1.5rem;">Top Performers</h2>
+
+    {% for rank_group in leaderboard %}
+    <div class="glass-panel" style="padding: 1.5rem; margin-bottom: 1.5rem;">
+        <div style="display: flex; align-items: center; gap: 1rem; margin-bottom: 1rem;">
+            <span style="font-size: 2rem;">{{ rank_group.medal }}</span>
+            <div>
+                <h3 style="margin: 0;">Rank {{ rank_group.rank }}</h3>
+                <p style="margin: 0; color: var(--text-muted);">{{ rank_group.percent }}%</p>
+            </div>
+            <div
+                style="margin-left: auto; padding: 0.5rem 1rem; background: var(--surface); border-radius: var(--radius-md);">
+                {{ rank_group.students|length }} student{{ 's' if rank_group.students|length > 1 else '' }}
+            </div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 1rem;">
+            {% for student in rank_group.students %}
+            <div
+                style="padding: 1rem; background: {% if student.usn == current_student.usn %}var(--primary-light){% else %}var(--surface){% endif %}; border-radius: var(--radius-md); border: 2px solid {% if student.usn == current_student.usn %}var(--primary){% else %}transparent{% endif %};">
+                <div style="font-weight: 600;">{{ student.name }}</div>
+                <div class="text-muted" style="font-size: 0.9rem;">{{ student.usn }}</div>
+                {% if student.usn == current_student.usn %}
+                <div style="margin-top: 0.5rem; color: var(--primary); font-weight: 600; font-size: 0.85rem;">✨ You
+                </div>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endfor %}
+
+    {% else %}
+    <div class="glass-panel" style="padding: 3rem; text-align: center;">
+        <h3 class="text-muted">No submissions yet</h3>
+        <p>Be the first to complete this test!</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+
+{% block title %}{{ title }} - SmartExaminer{% endblock %}
+
+{% block content %}
+<div class="container" style="padding-top: 4rem; max-width: 600px;">
+    <div class="glass-panel" style="padding: 3rem; text-align: center;">
+        <div style="font-size: 3rem; margin-bottom: 1rem;">
+            {{ icon|default('ℹ️') }}
+        </div>
+        <h2 style="margin-bottom: 1rem; color: var(--primary);">{{ title }}</h2>
+        <p style="font-size: 1.1rem; color: var(--text-muted); margin-bottom: 2rem;">
+            {{ message }}
+        </p>
+
+        <a href="{{ url_for('index') }}" class="btn btn-primary">Go Home</a>
+        {% if back_url %}
+        <a href="{{ back_url }}" class="btn btn-secondary" style="margin-left: 1rem;">Go Back</a>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

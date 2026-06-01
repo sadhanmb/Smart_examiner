@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+
+{% block title %}Instructor Dashboard - SmartExaminer{% endblock %}
+
+{% block content %}
+<div class="container" style="padding-top: 2rem;">
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+    <h1
+      style="font-weight: 800; background: linear-gradient(to right, var(--secondary), var(--accent)); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;">
+      Instructor Dashboard</h1>
+    <a href="{{ url_for('create_test') }}" class="btn btn-primary">
+      + Create New Test
+    </a>
+  </div>
+
+  <!-- Filter Buttons -->
+  {% if tests %}
+  <div style="margin-bottom: 2rem; display: flex; gap: 0.5rem;">
+    <button class="btn btn-primary filter-btn" data-filter="all">All</button>
+    <button class="btn btn-secondary filter-btn" data-filter="active">Active</button>
+    <button class="btn btn-secondary filter-btn" data-filter="upcoming">Upcoming</button>
+    <button class="btn btn-secondary filter-btn" data-filter="expired">Expired</button>
+  </div>
+
+  <div class="grid">
+    {% for uuid, t in tests.items() %}
+    <div class="glass-panel card fade-in test-card" data-status="{{ t.status }}"
+      style="animation-delay: {{ loop.index0 * 0.1 }}s">
+      <div class="card-title">{{ t.title }}</div>
+      <div class="card-meta">
+        <div>📅 Created: {{ t.created.strftime('%Y-%m-%d') }}</div>
+        <div style="margin-top: 0.5rem;">
+          <span style="margin-right: 1rem;">❓ {{ t.questions|length }} Qs</span>
+          <span>📝 {{ t.submissions|length }} Subs</span>
+        </div>
+        {% if t.status == 'upcoming' %}
+        <div style="margin-top: 0.5rem; color: var(--warning); font-weight: 600;">Status: Upcoming</div>
+        {% elif t.status == 'active' %}
+        <div style="margin-top: 0.5rem; color: var(--success); font-weight: 600;">Status: Active</div>
+        {% elif t.status == 'expired' %}
+        <div style="margin-top: 0.5rem; color: var(--danger); font-weight: 600;">Status: Expired</div>
+        {% endif %}
+      </div>
+
+      <div style="margin-top: auto; display: flex; flex-direction: column; gap: 0.5rem;">
+        <a href="{{ url_for('view_test', test_id=uuid) }}" class="btn btn-secondary btn-block">
+          View Details
+        </a>
+        <a href="{{ url_for('view_test_analysis', test_id=uuid) }}" class="btn btn-secondary btn-block"
+          style="border-color: var(--accent); color: var(--accent);">
+          Analytics 📊
+        </a>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="glass-panel" style="padding: 4rem; text-align: center;">
+    <h3 class="text-muted">You haven't created any tests yet.</h3>
+    <p style="margin-bottom: 2rem;">Get started by creating your first test.</p>
+    <a href="{{ url_for('create_test') }}" class="btn btn-primary btn-lg">Create Test</a>
+  </div>
+  {% endif %}
+</div>
+
+<script>
+  // Filter functionality
+  document.querySelectorAll('.filter-btn').forEach(btn => {
+    btn.addEventListener('click', function () {
+      const filter = this.dataset.filter;
+
+      // Update button styles
+      document.querySelectorAll('.filter-btn').forEach(b => {
+        b.classList.remove('btn-primary');
+        b.classList.add('btn-secondary');
+      });
+      this.classList.remove('btn-secondary');
+      this.classList.add('btn-primary');
+
+      // Filter test cards
+      document.querySelectorAll('.test-card').forEach(card => {
+        if (filter === 'all') {
+          card.style.display = '';
+        } else {
+          card.style.display = card.dataset.status === filter ? '' : 'none';
+        }
+      });
+    });
+  });
+</script>
+{% endblock %}

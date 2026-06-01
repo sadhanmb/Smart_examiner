@@ -1,0 +1,188 @@
+{% extends "base.html" %}
+
+{% block title %}Taking Test: {{ test.title }} - SmartExaminer{% endblock %}
+
+{% block content %}
+<div class="container" style="max-width: 900px; margin: 2rem auto;">
+  <!-- Header with Timer -->
+  <div class="glass-panel"
+    style="position: sticky; top: 1rem; z-index: 40; margin-bottom: 2rem; display: flex; justify-content: space-between; align-items: center; padding: 1rem 2rem; background: var(--glass-bg); backdrop-filter: blur(20px);">
+    <div>
+      <h2 style="margin: 0; font-size: 1.25rem;">{{ test.title }}</h2>
+      <small class="text-muted">{{ test.questions|length }} Questions</small>
+    </div>
+    <div style="text-align: right;">
+      <div style="font-size: 0.875rem; color: var(--text-muted);">Time Remaining</div>
+      <div id="timer"
+        style="font-size: 1.5rem; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--primary);">--:--:--
+      </div>
+    </div>
+  </div>
+
+  <form method="POST" action="{{ url_for('submit_test', test_id=test_id) }}" id="testForm">
+    <input type="hidden" name="auto_submitted" id="auto_submitted" value="0">
+
+    <div style="display: flex; flex-direction: column; gap: 2rem;">
+      {% for q in test.questions %}
+      <div class="glass-panel fade-in" style="padding: 2rem; animation-delay: {{ loop.index0 * 0.05 }}s">
+        <div style="display: flex; gap: 1rem; margin-bottom: 1rem;">
+          <div
+            style="background: var(--primary); color: white; width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold; flex-shrink: 0;">
+            {{ loop.index }}
+          </div>
+          <div style="font-size: 1.1rem; font-weight: 500; padding-top: 0.25rem;">
+            {{ q.text }}
+          </div>
+        </div>
+
+        <div class="form-group" style="margin-left: 3rem;">
+          <textarea class="form-control" name="answer_{{ q.qid }}" rows="5" placeholder="Type your answer here..."
+            style="resize: vertical;"></textarea>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+
+    <div class="glass-panel" style="margin-top: 2rem; padding: 2rem; text-align: center;">
+      <p class="text-muted" style="margin-bottom: 1.5rem;">Double check your answers before submitting.</p>
+      <button type="button" onclick="confirmSubmit()" class="btn btn-primary btn-lg" style="min-width: 200px;">Submit
+        Test</button>
+    </div>
+  </form>
+</div>
+
+<!-- Start Overlay -->
+<div id="start-overlay"
+  style="position: fixed; inset: 0; background: var(--background); z-index: 100; display: flex; align-items: center; justify-content: center; flex-direction: column; padding: 2rem; text-align: center;">
+  <h1 style="margin-bottom: 1rem; color: var(--primary);">Ready to begin?</h1>
+  <p style="margin-bottom: 2rem; max-width: 500px; color: var(--text-muted);">
+    You are about to start <strong>{{ test.title }}</strong>.
+    {% if duration_minutes > 0 %}
+    You will have <strong>{{ duration_minutes }} minutes</strong> to complete it.
+    {% else %}
+    There is no time limit.
+    {% endif %}
+    Do not refresh the page once you start.
+  </p>
+  <button id="start-btn" class="btn btn-primary btn-lg">Start Test Now</button>
+</div>
+
+<!-- Confirmation Modal -->
+<div id="confirm-modal"
+  style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 200; align-items: center; justify-content: center; backdrop-filter: blur(5px);">
+  <div class="glass-panel"
+    style="padding: 2rem; max-width: 400px; width: 90%; text-align: center; background: var(--surface);">
+    <h3 style="margin-bottom: 1rem; color: var(--primary);">Submit Test?</h3>
+    <p style="margin-bottom: 2rem; color: var(--text-muted);">Are you sure you want to submit? You cannot change your
+      answers after submitting.</p>
+    <div style="display: flex; gap: 1rem; justify-content: center;">
+      <button onclick="closeConfirmModal()" class="btn btn-secondary">Cancel</button>
+      <button onclick="submitTest()" class="btn btn-primary">Yes, Submit</button>
+    </div>
+  </div>
+</div>
+
+<!-- Submitting Overlay -->
+<div id="submitting-overlay"
+  style="display: none; position: fixed; inset: 0; background: rgba(255,255,255,0.8); z-index: 300; align-items: center; justify-content: center; flex-direction: column;">
+  <div style="font-size: 2rem; margin-bottom: 1rem;">⏳</div>
+  <h2 style="color: var(--primary);">Submitting Test...</h2>
+  <p class="text-muted">Please wait.</p>
+</div>
+
+<script>
+  let durationMinutes = {{ duration_minutes }};
+  let startedAtIso = "{{ started_at_iso }}";
+  const timerEl = document.getElementById('timer');
+  const startOverlay = document.getElementById('start-overlay');
+  const startBtn = document.getElementById('start-btn');
+  const testForm = document.getElementById('testForm');
+  const confirmModal = document.getElementById('confirm-modal');
+  const submittingOverlay = document.getElementById('submitting-overlay');
+
+  function updateTimer() {
+    if (!startedAtIso) return;
+
+    const now = new Date();
+    const start = new Date(startedAtIso);
+    const elapsedSec = (now - start) / 1000;
+    const totalSec = durationMinutes * 60;
+
+    if (durationMinutes > 0) {
+      let remaining = totalSec - elapsedSec;
+      if (remaining <= 0) {
+        remaining = 0;
+        timerEl.textContent = "00:00:00";
+        timerEl.style.color = "var(--danger)";
+        // Auto submit
+        if (document.getElementById('auto_submitted').value === "0") {
+          document.getElementById('auto_submitted').value = "1";
+          // Show overlay and disable prompt
+          submittingOverlay.style.display = 'flex';
+          window.onbeforeunload = null;
+          testForm.submit();
+        }
+        return;
+      }
+
+      // Warning colors
+      if (remaining < 300) timerEl.style.color = "var(--warning)"; // < 5 mins
+      if (remaining < 60) timerEl.style.color = "var(--danger)";  // < 1 min
+
+      const h = Math.floor(remaining / 3600);
+      const m = Math.floor((remaining % 3600) / 60);
+      const s = Math.floor(remaining % 60);
+      timerEl.textContent = `${h.toString().padStart(2, '0')}:${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+    } else {
+      // Count up if no limit
+      const h = Math.floor(elapsedSec / 3600);
+      const m = Math.floor((elapsedSec % 3600) / 60);
+      const s = Math.floor(elapsedSec % 60);
+      timerEl.textContent = `${h.toString().padStart(2, '0')}:${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+    }
+  }
+
+  function startTest() {
+    fetch("{{ url_for('start_test', test_id=test_id) }}", { method: "POST" })
+      .then(r => r.json())
+      .then(data => {
+        if (data.started_at_iso) {
+          startedAtIso = data.started_at_iso;
+          startOverlay.style.display = 'none';
+          setInterval(updateTimer, 1000);
+          updateTimer();
+        }
+      });
+  }
+
+  if (startedAtIso) {
+    startOverlay.style.display = 'none';
+    setInterval(updateTimer, 1000);
+    updateTimer();
+  } else {
+    startBtn.addEventListener('click', startTest);
+  }
+
+  function confirmSubmit() {
+    confirmModal.style.display = 'flex';
+  }
+
+  function closeConfirmModal() {
+    confirmModal.style.display = 'none';
+  }
+
+  function submitTest() {
+    closeConfirmModal();
+    submittingOverlay.style.display = 'flex';
+    window.onbeforeunload = null;
+    testForm.submit();
+  }
+
+  // Prevent accidental navigation
+  window.onbeforeunload = function () {
+    if (startOverlay.style.display === 'none' && submittingOverlay.style.display === 'none') {
+      return "Are you sure you want to leave? Your test is in progress.";
+    }
+  };
+</script>
+{% endblock %}

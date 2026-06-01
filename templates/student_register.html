@@ -1,0 +1,181 @@
+{% extends "base.html" %}
+
+{% block title %}Student Register - SmartExaminer{% endblock %}
+
+{% block content %}
+<div class="glass-panel" style="max-width: 500px; margin: 2rem auto; padding: 2rem;">
+  <h2 style="text-align: center; margin-bottom: 1.5rem; color: var(--primary);">Student Registration</h2>
+
+  <!-- Alert Container -->
+  <div id="alert-container"
+    style="display: none; padding: 1rem; margin-bottom: 1rem; border-radius: var(--radius-md); background: var(--danger); color: white;">
+    <div style="font-weight: 600; margin-bottom: 0.5rem;">⚠️ Please fix the following errors:</div>
+    <ul id="alert-messages" style="margin: 0; padding-left: 1.5rem;"></ul>
+  </div>
+
+  <form method="POST" action="{{ url_for('student_register') }}">
+    <div class="form-group">
+      <label for="usn" class="form-label">USN (Student ID)</label>
+      <input type="text" class="form-control" id="usn" name="usn" required placeholder="Enter your USN">
+    </div>
+
+    <div class="form-group">
+      <label for="name" class="form-label">Full Name</label>
+      <input type="text" class="form-control" id="name" name="name" required placeholder="Enter your full name">
+    </div>
+
+    <div class="form-group">
+      <label for="gender" class="form-label">Gender</label>
+      <select class="form-control" id="gender" name="gender" required>
+        <option value="" disabled selected>Select Gender</option>
+        <option value="Male">Male</option>
+        <option value="Female">Female</option>
+        <option value="Other">Other</option>
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label for="phone" class="form-label">Phone Number</label>
+      <input type="tel" class="form-control" id="phone" name="phone" placeholder="Enter your phone number">
+      <small id="phone-error" class="text-danger" style="display: none; font-size: 0.85rem; margin-top: 0.25rem;">Phone
+        number must be exactly 10 digits</small>
+    </div>
+
+    <div class="form-group">
+      <label for="dob" class="form-label">Date of Birth</label>
+      <input type="date" class="form-control" id="dob" name="dob">
+      <small id="dob-error" class="text-danger" style="display: none; font-size: 0.85rem; margin-top: 0.25rem;">You must
+        be at least 8 years old to register</small>
+    </div>
+
+    <div class="form-group">
+      <label for="password" class="form-label">Password</label>
+      <input type="password" class="form-control" id="password" name="password" required
+        placeholder="Create a password">
+    </div>
+
+    <div class="form-group">
+      <label for="confirm_password" class="form-label">Confirm Password</label>
+      <input type="password" class="form-control" id="confirm_password" name="confirm_password" required
+        placeholder="Confirm your password">
+    </div>
+
+    <div class="form-group">
+      <label for="security_question" class="form-label">Security Question</label>
+      <input type="text" class="form-control" id="security_question" name="security_question"
+        placeholder="e.g., First pet's name?">
+    </div>
+
+    <div class="form-group">
+      <label for="security_answer" class="form-label">Security Answer</label>
+      <input type="text" class="form-control" id="security_answer" name="security_answer" placeholder="Your answer">
+    </div>
+
+    <button type="submit" class="btn btn-primary btn-block">Register</button>
+  </form>
+
+  <script>
+    const form = document.querySelector('form');
+    const password = document.getElementById('password');
+    const confirmPassword = document.getElementById('confirm_password');
+    const phone = document.getElementById('phone');
+    const dob = document.getElementById('dob');
+    const phoneError = document.getElementById('phone-error');
+    const dobError = document.getElementById('dob-error');
+    const alertContainer = document.getElementById('alert-container');
+    const alertMessages = document.getElementById('alert-messages');
+
+    let phoneValid = true;
+    let dobValid = true;
+
+    // Real-time phone validation
+    phone.addEventListener('input', function () {
+      if (phone.value) {
+        const phoneRegex = /^\d{10}$/;
+        if (!phoneRegex.test(phone.value)) {
+          phoneError.style.display = 'block';
+          phone.style.borderColor = 'var(--danger)';
+          phoneValid = false;
+        } else {
+          phoneError.style.display = 'none';
+          phone.style.borderColor = 'var(--success)';
+          phoneValid = true;
+        }
+      } else {
+        phoneError.style.display = 'none';
+        phone.style.borderColor = '';
+        phoneValid = true;
+      }
+    });
+
+    // Real-time DOB validation
+    dob.addEventListener('change', function () {
+      if (dob.value) {
+        const dobDate = new Date(dob.value);
+        const today = new Date();
+        let age = today.getFullYear() - dobDate.getFullYear();
+        const m = today.getMonth() - dobDate.getMonth();
+        if (m < 0 || (m === 0 && today.getDate() < dobDate.getDate())) {
+          age--;
+        }
+        if (age < 8) {
+          dobError.style.display = 'block';
+          dob.style.borderColor = 'var(--danger)';
+          dobValid = false;
+        } else {
+          dobError.style.display = 'none';
+          dob.style.borderColor = 'var(--success)';
+          dobValid = true;
+        }
+      } else {
+        dobError.style.display = 'none';
+        dob.style.borderColor = '';
+        dobValid = true;
+      }
+    });
+
+    // Form submission validation
+    form.addEventListener('submit', (e) => {
+      let valid = true;
+      let messages = [];
+
+      // Password Match Validation (only on submit)
+      if (password.value !== confirmPassword.value) {
+        messages.push("Passwords do not match.");
+        valid = false;
+      }
+
+      // Check if phone and DOB are valid
+      if (!phoneValid) {
+        messages.push("Enter a valid phone number (exactly 10 digits).");
+        valid = false;
+      }
+
+      if (!dobValid) {
+        messages.push("You must be at least 8 years old to register.");
+        valid = false;
+      }
+
+      if (!valid) {
+        e.preventDefault();
+
+        // Show custom alert
+        alertMessages.innerHTML = '';
+        messages.forEach(msg => {
+          const li = document.createElement('li');
+          li.textContent = msg;
+          alertMessages.appendChild(li);
+        });
+        alertContainer.style.display = 'block';
+
+        // Scroll to alert
+        alertContainer.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    });
+  </script>
+
+  <div style="text-align: center; margin-top: 1.5rem;">
+    <p class="text-muted">Already have an account? <a href="{{ url_for('student_login') }}">Login here</a></p>
+  </div>
+</div>
+{% endblock %}

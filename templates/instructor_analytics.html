@@ -1,0 +1,205 @@
+{% extends "base.html" %}
+
+{% block title %}Test Analytics - SmartExaminer{% endblock %}
+
+{% block content %}
+<div class="container" style="padding-top: 2rem;">
+    <div style="margin-bottom: 2rem;">
+        <a href="{{ url_for('instructor_dashboard') }}" class="text-muted">← Back to Dashboard</a>
+    </div>
+
+    <div class="glass-panel" style="padding: 2rem; margin-bottom: 2rem;">
+        <h1 style="margin-bottom: 0.5rem;">📊 Test Performance Analytics</h1>
+        <p class="text-muted">Compare average performance across all your tests</p>
+    </div>
+
+    {% if tests %}
+    <!-- Summary Stats -->
+    <div class="grid"
+        style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin-bottom: 2rem;">
+        <div class="glass-panel"
+            style="padding: 1.5rem; text-align: center; background: linear-gradient(135deg, rgba(99, 102, 241, 0.1) 0%, rgba(139, 92, 246, 0.1) 100%);">
+            <div
+                style="font-size: 2.5rem; font-weight: 800; background: linear-gradient(135deg, var(--primary), var(--accent)); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;">
+                {{ tests|length }}</div>
+            <div class="text-muted" style="font-weight: 600;">Total Tests</div>
+        </div>
+        <div class="glass-panel"
+            style="padding: 1.5rem; text-align: center; background: linear-gradient(135deg, rgba(139, 92, 246, 0.1) 0%, rgba(236, 72, 153, 0.1) 100%);">
+            <div style="font-size: 2.5rem; font-weight: 800; color: var(--accent);">
+                {{ (tests | sum(attribute='total_submissions')) }}
+            </div>
+            <div class="text-muted" style="font-weight: 600;">Total Submissions</div>
+        </div>
+        <div class="glass-panel"
+            style="padding: 1.5rem; text-align: center; background: linear-gradient(135deg, rgba(236, 72, 153, 0.1) 0%, rgba(219, 39, 119, 0.1) 100%);">
+            <div style="font-size: 2.5rem; font-weight: 800; color: var(--secondary);">
+                {% set avg = (tests | sum(attribute='avg_percent')) / (tests|length) if tests|length > 0 else 0 %}
+                {{ avg | round(1) }}%
+            </div>
+            <div class="text-muted" style="font-weight: 600;">Overall Average</div>
+        </div>
+    </div>
+
+    <!-- Chart -->
+    <div style="margin-bottom: 2rem;">
+        <h3 style="margin-bottom: 1.5rem;">📈 Average Performance by Test (4 Most Recent)</h3>
+        <div class="glass-panel" style="padding: 2rem;">
+            <div style="height: 350px;">
+                <canvas id="testsChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tests Table -->
+    <div class="glass-panel" style="padding: 2rem;">
+        <h3 style="margin-bottom: 1.5rem;">📋 Test Details</h3>
+        <div style="overflow-x: auto;">
+            <table style="width: 100%; border-collapse: collapse;">
+                <thead>
+                    <tr style="border-bottom: 2px solid var(--border); background: rgba(var(--primary-rgb), 0.05);">
+                        <th style="padding: 1rem; text-align: left; font-weight: 600;">Test Name</th>
+                        <th style="padding: 1rem; text-align: center; font-weight: 600;">Submissions</th>
+                        <th style="padding: 1rem; text-align: center; font-weight: 600;">Avg. Percentage</th>
+                        <th style="padding: 1rem; text-align: center; font-weight: 600;">Created</th>
+                        <th style="padding: 1rem; text-align: center; font-weight: 600;">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for test in tests %}
+                    <tr style="border-bottom: 1px solid var(--border); transition: background 0.2s;"
+                        onmouseover="this.style.background='rgba(var(--primary-rgb), 0.03)'"
+                        onmouseout="this.style.background=''">
+                        <td style="padding: 1rem; font-weight: 500;">{{ test.title }}</td>
+                        <td style="padding: 1rem; text-align: center;">
+                            <span
+                                style="padding: 0.25rem 0.75rem; background: rgba(var(--primary-rgb), 0.1); color: var(--primary); border-radius: var(--radius-sm); font-weight: 600;">
+                                {{ test.total_submissions }}
+                            </span>
+                        </td>
+                        <td style="padding: 1rem; text-align: center;">
+                            {% if test.avg_percent >= 70 %}
+                            {% set color = 'var(--success)' %}
+                            {% set bg = 'rgba(16, 185, 129, 0.1)' %}
+                            {% elif test.avg_percent >= 50 %}
+                            {% set color = 'var(--warning)' %}
+                            {% set bg = 'rgba(245, 158, 11, 0.1)' %}
+                            {% else %}
+                            {% set color = 'var(--danger)' %}
+                            {% set bg = 'rgba(239, 68, 68, 0.1)' %}
+                            {% endif %}
+                            <span
+                                style="padding: 0.25rem 0.75rem; background: {{ bg }}; color: {{ color }}; border-radius: var(--radius-sm); font-weight: 600;">
+                                {{ test.avg_percent }}%
+                            </span>
+                        </td>
+                        <td style="padding: 1rem; text-align: center; color: var(--text-muted); font-size: 0.9rem;">
+                            {{ test.created_at.strftime('%Y-%m-%d') if test.created_at else 'N/A' }}
+                        </td>
+                        <td style="padding: 1rem; text-align: center;">
+                            <a href="{{ url_for('view_test_analysis', test_id=test.uuid) }}"
+                                class="btn btn-secondary btn-sm">
+                                View Analysis
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% else %}
+    <div class="glass-panel" style="padding: 3rem; text-align: center;">
+        <h3 class="text-muted">No tests created yet</h3>
+        <p>Create your first test to see analytics here.</p>
+        <a href="{{ url_for('create_test') }}" class="btn btn-primary" style="margin-top: 1rem;">Create Test</a>
+    </div>
+    {% endif %}
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        {% if tests %}
+        // Get only the 4 most recent tests (tests are already ordered by created_at desc from backend)
+        const allTests = [
+            {% for test in tests %}
+            { title: "{{ test.title }}", avg: {{ test.avg_percent }} },
+        {% endfor %}
+        ];
+
+    // Take first 4 tests (most recent) and reverse to show oldest-to-newest chronologically
+    const recentTests = allTests.slice(0, 4).reverse();
+    const labels = recentTests.map(t => t.title);
+    const data = recentTests.map(t => t.avg);
+
+    // Color function based on performance
+    function getColor(value) {
+        if (value >= 70) return 'rgba(16, 185, 129, 0.8)'; // Green
+        if (value >= 50) return 'rgba(245, 158, 11, 0.8)'; // Yellow
+        return 'rgba(239, 68, 68, 0.8)'; // Red
+    }
+
+    function getBorderColor(value) {
+        if (value >= 70) return 'rgba(16, 185, 129, 1)';
+        if (value >= 50) return 'rgba(245, 158, 11, 1)';
+        return 'rgba(239, 68, 68, 1)';
+    }
+
+    const ctx = document.getElementById('testsChart').getContext('2d');
+    new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: labels,
+            datasets: [{
+                label: 'Average Percentage (%)',
+                data: data,
+                backgroundColor: data.map(v => getColor(v)),
+                borderColor: data.map(v => getBorderColor(v)),
+                borderWidth: 2,
+                borderRadius: 8
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    max: 100,
+                    ticks: {
+                        callback: function (value) {
+                            return value + '%';
+                        }
+                    },
+                    grid: {
+                        color: 'rgba(0, 0, 0, 0.05)'
+                    }
+                },
+                x: {
+                    grid: {
+                        display: false
+                    }
+                }
+            },
+            plugins: {
+                legend: {
+                    display: false
+                },
+                tooltip: {
+                    backgroundColor: 'rgba(0, 0, 0, 0.8)',
+                    padding: 12,
+                    borderRadius: 8,
+                    callbacks: {
+                        label: function (context) {
+                            return 'Score: ' + context.parsed.y.toFixed(1) + '%';
+                        }
+                    }
+                }
+            }
+        }
+    });
+    {% endif %}
+    });
+</script>
+{% endblock %}

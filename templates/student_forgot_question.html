@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+
+{% block title %}Security Question - SmartExaminer{% endblock %}
+
+{% block content %}
+<div class="glass-panel" style="max-width: 450px; margin: 4rem auto; padding: 2.5rem;">
+  <h2 style="text-align: center; margin-bottom: 2rem; color: var(--primary);">Security Check</h2>
+
+  <form method="POST" action="{{ url_for('student_forgot_answer') }}">
+    <input type="hidden" name="usn" value="{{ usn }}">
+
+    <div class="form-group">
+      <label class="form-label">Security Question</label>
+      <div class="form-control" style="background: var(--background); border-color: transparent;">{{ question }}</div>
+    </div>
+
+    <div class="form-group">
+      <label for="answer" class="form-label">Your Answer</label>
+      <input type="text" class="form-control" id="answer" name="answer" required placeholder="Enter answer">
+    </div>
+
+    <div class="form-group">
+      <label for="new_password" class="form-label">New Password</label>
+      <input type="password" class="form-control" id="new_password" name="new_password" required
+        placeholder="Create new password">
+    </div>
+
+    <button type="submit" class="btn btn-primary btn-block">Reset Password</button>
+  </form>
+</div>
+{% endblock %}

@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+
+{% block title %}Student Login - SmartExaminer{% endblock %}
+
+{% block content %}
+<div class="glass-panel" style="max-width: 450px; margin: 4rem auto; padding: 2.5rem;">
+  <h2 style="text-align: center; margin-bottom: 2rem; color: var(--primary);">Student Login</h2>
+
+  <form method="POST" action="{{ url_for('student_login') }}">
+    {% if next_param %}
+    <input type="hidden" name="next" value="{{ next_param }}">
+    {% endif %}
+
+    <div class="form-group">
+      <label for="student_id" class="form-label">USN (Student ID)</label>
+      <input type="text" class="form-control" id="student_id" name="student_id" required placeholder="Enter your USN">
+    </div>
+
+    <div class="form-group">
+      <label for="password" class="form-label">Password</label>
+      <input type="password" class="form-control" id="password" name="password" required
+        placeholder="Enter your password">
+    </div>
+
+    <button type="submit" class="btn btn-primary btn-block">Login</button>
+  </form>
+
+  <div style="text-align: center; margin-top: 1.5rem; display: flex; flex-direction: column; gap: 0.5rem;">
+    <p class="text-muted"><a href="{{ url_for('student_forgot') }}">Forgot Password?</a></p>
+    <p class="text-muted">Don't have an account? <a href="{{ url_for('student_register') }}">Register here</a></p>
+    <div style="margin-top: 1rem; border-top: 1px solid var(--border); padding-top: 1rem;">
+      <a href="{{ url_for('instructor_login') }}" style="font-size: 0.9rem;">Instructor Login</a>
+    </div>
+  </div>
+</div>
+{% endblock %}
